@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystic Cards - Trải nghiệm bói bài</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(16, 21, 56, 1) 0%, rgba(0, 0, 0, 1) 70%);
+            border: 4px solid transparent;
+            border-image: linear-gradient(45deg, #FFD700, #DAA520, #FFD700);
+            border-image-slice: 1;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.5s ease-in-out;
+            max-width: 95%;
+            max-height: 95%;
+            border-radius: 1.5rem;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            animation: fadeIn 0.8s ease-out;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .main-frame {
+            border: 2px solid #FFD700;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            background: rgba(255, 215, 0, 0.05);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .scrollable-text-box {
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        /* Custom scrollbar for webkit browsers */
+        .scrollable-text-box::-webkit-scrollbar {
+            width: 8px;
+            background: transparent;
+        }
+
+        .scrollable-text-box::-webkit-scrollbar-thumb {
+            background-color: #DAA520;
+            border-radius: 10px;
+            border: 2px solid #000;
+        }
+
+        .button {
+            background: linear-gradient(90deg, #FFD700, #DAA520);
+            color: #000;
+            padding: 0.8rem 2.5rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            margin-top: 1.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        .button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .button-secondary {
+            background: #2D3748;
+            color: #fff;
+            box-shadow: none;
+            border: 1px solid #4A5568;
+        }
+        
+        .button-secondary:hover {
+            background: #4A5568;
+            transform: scale(1.02);
+            box-shadow: none;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            width: 100%;
+            justify-items: center;
+            transition: transform 0.5s ease-in-out;
+            padding-top: 1rem;
+        }
+
+        .card {
+            width: 60px;
+            height: 84px;
+            border-radius: 10px;
+            background: #444;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card:hover:not(.flipped) {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 8px 16px rgba(255, 215, 0, 0.4);
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            font-family: 'Playfair Display', serif;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #0f0c29, #3a3b5a, #0f0c29);
+            border: 2px solid gold;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-back::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 60%);
+            animation: sparkle 2s infinite linear;
+        }
+
+        @keyframes sparkle {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+            background: #1a1a1a;
+            color: #fff;
+            padding: 5px;
+            box-sizing: border-box;
+            border: 1px solid #333;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .card-meaning-container {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 2rem;
+        }
+
+        .card-meaning {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .card-meaning:hover {
+            transform: scale(1.02);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: #111;
+            border: 2px solid gold;
+            border-radius: 1rem;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: left;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .modal-close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .message-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 215, 0, 0.9);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 9999px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            z-index: 101;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-black text-white">
+    <div class="container relative">
+        <!-- Loading Screen -->
+        <div id="loadingScreen" class="absolute inset-0 flex justify-center items-center bg-black bg-opacity-75 z-50">
+            <svg class="animate-spin h-10 w-10 text-yellow-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+        </div>
+
+        <!-- Màn 1: Chào mừng -->
+        <div id="welcomeScreen" class="screen flex flex-col items-center">
+            <h1 class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600">Mystic Cards</h1>
+            <div class="main-frame">
+                <p class="text-gray-300">Chào mừng bạn trở lại, người lữ hành. Hãy để những lá bài dẫn đường đến những điều bí ẩn.</p>
+            </div>
+            <button id="startButton" class="button">Bắt đầu trải nghiệm</button>
+            <p id="userIdDisplay" class="text-sm text-gray-500 mt-4"></p>
+        </div>
+
+        <!-- Màn 2: Chọn chế độ chơi -->
+        <div id="modeScreen" class="screen flex flex-col items-center">
+            <div class="main-frame">
+                <h2>Chọn chế độ chơi</h2>
+                <div class="space-y-4 w-full max-w-xs mx-auto">
+                    <button id="threeCardMode" class="button w-full">Trải bài 3 lá (Past – Present – Future)</button>
+                    <h3 class="text-lg text-gray-300 mt-6 mb-2">Câu hỏi theo chủ đề</h3>
+                    <button id="loveMode" class="button w-full button-secondary">Tình yêu ❤️</button>
+                    <button id="workMode" class="button w-full button-secondary">Công việc 💼</button>
+                    <button id="healthMode" class="button w-full button-secondary">Sức khỏe 🌿</button>
+                    <button id="dailyCardMode" class="button w-full mt-4 button-secondary">Lá bài hôm nay ✨</button>
+                </div>
+            </div>
+            <button id="viewReadingsButton" class="text-yellow-500 text-sm mt-6 hover:underline">Xem nhật ký bói bài</button>
+        </div>
+
+        <!-- Màn 3: Rút bài -->
+        <div id="drawScreen" class="screen flex flex-col items-center">
+            <div class="main-frame">
+                <h2 id="drawInstructions" class="text-2xl font-semibold mb-6">Hãy chọn 3 lá bài</h2>
+                <div id="cardContainer" class="card-grid"></div>
+            </div>
+            <button id="restartFromDrawButton" class="button button-secondary">Chơi lại</button>
+        </div>
+
+        <!-- Màn 4: Giải nghĩa -->
+        <div id="interpretationScreen" class="screen flex flex-col items-center">
+            <div class="main-frame">
+                <h2 id="interpretationTitle" class="text-2xl font-semibold mb-6"></h2>
+                <div class="scrollable-text-box">
+                    <div id="cardInterpretations" class="space-y-6"></div>
+                </div>
+            </div>
+            <div class="flex space-x-4 mt-6">
+                 <button id="restartFromInterpretationButton" class="button button-secondary">Chơi lại</button>
+                 <button id="viewSummaryButton" class="button">Nhận lời khuyên ✨</button>
+            </div>
+        </div>
+
+        <!-- Màn 5: Lời khuyên tổng kết -->
+        <div id="summaryScreen" class="screen flex flex-col items-center">
+            <div class="main-frame scrollable-text-box">
+                <h2 class="text-2xl font-semibold mb-6">Lời khuyên dành cho bạn</h2>
+                <p id="summaryMessage" class="text-lg text-gray-300"></p>
+            </div>
+            <div id="summaryCardIcons" class="flex justify-center space-x-4 mb-4"></div>
+            <div class="flex space-x-4">
+                <button id="restartButton" class="button button-secondary">Chơi lại</button>
+                <button id="shareButton" class="button">Chia sẻ</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom message box -->
+    <div id="messageBox" class="message-box"></div>
+
+    <!-- Modal for Saved Readings -->
+    <div id="readingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-2xl font-semibold">Nhật ký bói bài</h3>
+                <span class="modal-close" id="closeModalButton">&times;</span>
+            </div>
+            <div class="modal-body" id="readingsList">
+                <p class="text-gray-400">Không có bản ghi nào.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, onSnapshot, collection, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        setLogLevel('debug');
+        
+        // Global variables provided by the canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let userId;
+
+        const synth = new Tone.Synth().toDestination();
+        const drawSound = new Tone.PolySynth().toDestination();
+
+        // Card data - 18 cards with images and new meanings
+        const cards = [
+            { name: "Mặt trời", image: "https://placehold.co/80x112/DAA520/000000?text=Mặt+trời", meaning: "Mặt trời đang soi sáng,\ncuộc đời bạn sắp có deal hời,\nkhông trúng xổ số thì cũng được miễn phí ship." },
+            { name: "Mặt trăng", image: "https://placehold.co/80x112/4B0082/FFFFFF?text=Mặt+trăng", meaning: "Đừng đoán mò nữa,\ntrực giác mách bảo bạn sẽ tìm thấy món đồ bị mất\ndưới gầm giường thôi." },
+            { name: "Ngọn lửa", image: "https://placehold.co/80x112/FF4500/FFFFFF?text=Ngọn+lửa", meaning: "Đam mê của bạn đang bùng cháy,\nhãy châm thêm dầu vào lửa bằng cách\nđăng ký một khóa học online rồi lười đến hết tháng." },
+            { name: "Đại dương", image: "https://placehold.co/80x112/1E90FF/FFFFFF?text=Đại+dương", meaning: "Cảm xúc dạt dào như biển cả.\nHôm nay bạn vui, ngày mai bạn buồn,\nngày kia bạn lại nhận được tin nhắn từ crush." },
+            { name: "Ngọn núi", image: "https://placehold.co/80x112/A9A9A9/000000?text=Ngọn+núi", meaning: "Thử thách này cao như núi,\nnhưng bạn có thể vượt qua... bằng cách tìm đường vòng." },
+            { name: "Cây cầu", image: "https://placehold.co/80x112/8B4513/FFFFFF?text=Cây+cầu", meaning: "Mối quan hệ mới đang đến.\nHãy chuẩn bị tinh thần để kết bạn\nvới một người ăn rất nhiều nhưng không béo." },
+            { name: "Ngã rẽ", image: "https://placehold.co/80x112/808080/FFFFFF?text=Ngã+rẽ", meaning: "Bạn đứng trước ngã ba đường.\nChọn đi, hay là về nhà đi ngủ, việc gì mà phải suy nghĩ." },
+            { name: "Chìa khóa", image: "https://placehold.co/80x112/FFD700/000000?text=Chìa+khóa", meaning: "Giải pháp nằm ngay trong tay bạn,\nhoặc trong ví của bạn.\nCứ tiêu tiền đi, mọi chuyện sẽ tốt hơn." },
+            { name: "Ngôi sao", image: "https://placehold.co/80x112/FFFFE0/000000?text=Ngôi+sao", meaning: "Hãy ước một điều ước.\nVũ trụ sẽ lắng nghe,\nnhưng bạn vẫn phải tự mua đồ ăn về nấu." },
+            { name: "Hạt giống", image: "https://placehold.co/80x112/556B2F/FFFFFF?text=Hạt+giống", meaning: "Bạn đang gieo một hạt giống tốt.\nCố gắng tưới nước, bón phân,\ncòn hạt có nảy mầm hay không... thì vũ trụ sẽ lo." },
+            { name: "Con đường", image: "https://placehold.co/80x112/2F4F4F/FFFFFF?text=Con+đường", meaning: "Con đường phía trước còn dài.\nĐi nhanh lên không lại tắc đường." },
+            { name: "Lá chắn", image: "https://placehold.co/80x112/B0C4DE/000000?text=Lá+chắn", meaning: "Lá chắn này bảo vệ bạn khỏi drama.\nCứ thoải mái mà lướt Facebook." },
+            { name: "Chiếc gương", image: "https://placehold.co/80x112/C0C0C0/000000?text=Chiếc+gương", meaning: "Gương kia ngó lại, bạn thấy gì không?\nThấy một người đẹp trai/xinh gái\nđang đợi bạn đi ngủ sớm đấy." },
+            { name: "Đồng hồ cát", image: "https://placehold.co/80x112/CD853F/FFFFFF?text=Đồng+hồ+cát", meaning: "Thời gian trôi như cát.\nChậm lại một chút, không thì\ndeadline dí chạy không kịp đâu." },
+            { name: "Con thuyền", image: "https://placehold.co/80x112/4682B4/FFFFFF?text=Con+thuyền", meaning: "Thuyền ra khơi, gió căng buồm.\nChuẩn bị tinh thần để bắt đầu một dự án mới...\nmà không biết bắt đầu từ đâu." },
+            { name: "Ngọn nến", image: "https://placehold.co/80x112/D2B48C/000000?text=Ngọn+nến", meaning: "Ánh sáng của sự thật đang soi rọi.\nSắp tới, bạn sẽ phát hiện ra ai đó\nđã ăn trộm đồ ăn vặt của bạn." },
+            { name: "Cánh cửa", image: "https://placehold.co/80x112/A0522D/FFFFFF?text=Cánh+cửa", meaning: "Một cánh cửa mới sắp mở ra.\nĐừng sợ hãi, cứ đi thẳng vào,\ncó thể bên trong là một thế giới mới hoặc là nhà vệ sinh." },
+            { name: "Chim hạc", image: "https://placehold.co/80x112/DCDCDC/000000?text=Chim+hạc", meaning: "Chim hạc tượng trưng cho tự do.\nTự do tài chính sẽ đến,\nkhi bạn thôi cày view cho idol." },
+        ];
+
+        let drawnCards = [];
+        let gameMode = '';
+
+        const elements = {
+            loadingScreen: document.getElementById('loadingScreen'),
+            welcomeScreen: document.getElementById('welcomeScreen'),
+            modeScreen: document.getElementById('modeScreen'),
+            drawScreen: document.getElementById('drawScreen'),
+            interpretationScreen: document.getElementById('interpretationScreen'),
+            summaryScreen: document.getElementById('summaryScreen'),
+            
+            startButton: document.getElementById('startButton'),
+            threeCardMode: document.getElementById('threeCardMode'),
+            loveMode: document.getElementById('loveMode'),
+            workMode: document.getElementById('workMode'),
+            healthMode: document.getElementById('healthMode'),
+            dailyCardMode: document.getElementById('dailyCardMode'),
+            viewReadingsButton: document.getElementById('viewReadingsButton'),
+            
+            cardContainer: document.getElementById('cardContainer'),
+            drawInstructions: document.getElementById('drawInstructions'),
+            
+            interpretationTitle: document.getElementById('interpretationTitle'),
+            cardInterpretations: document.getElementById('cardInterpretations'),
+            viewSummaryButton: document.getElementById('viewSummaryButton'),
+            restartFromDrawButton: document.getElementById('restartFromDrawButton'),
+            restartFromInterpretationButton: document.getElementById('restartFromInterpretationButton'),
+            
+            summaryMessage: document.getElementById('summaryMessage'),
+            summaryCardIcons: document.getElementById('summaryCardIcons'),
+            restartButton: document.getElementById('restartButton'),
+            shareButton: document.getElementById('shareButton'),
+            
+            userIdDisplay: document.getElementById('userIdDisplay'),
+            readingsModal: document.getElementById('readingsModal'),
+            closeModalButton: document.getElementById('closeModalButton'),
+            readingsList: document.getElementById('readingsList'),
+
+            messageBox: document.getElementById('messageBox'),
+        };
+
+        const state = {
+            selectedCardCount: 0
+        };
+
+        // UI state management
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(s => s.style.display = 'none');
+            document.getElementById(screenId).style.display = 'flex';
+        }
+
+        function showMessageBox(message) {
+            elements.messageBox.textContent = message;
+            elements.messageBox.style.opacity = 1;
+            setTimeout(() => {
+                elements.messageBox.style.opacity = 0;
+            }, 2000);
+        }
+
+        // --- Firebase/Firestore Functions ---
+        async function initializeFirebase() {
+            try {
+                if (!firebaseConfig) {
+                    console.error("Firebase config is not defined.");
+                    elements.loadingScreen.style.display = 'none';
+                    return;
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                userId = auth.currentUser.uid;
+                elements.userIdDisplay.textContent = `ID của bạn: ${userId}`;
+                console.log("Firebase initialized. User ID:", userId);
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+            }
+        }
+
+        async function saveReading(mode, selectedCards, summary) {
+            if (!userId) {
+                console.error("User not authenticated. Cannot save reading.");
+                return;
+            }
+            try {
+                const readingData = {
+                    userId: userId,
+                    mode: mode,
+                    cards: selectedCards,
+                    summary: summary,
+                    timestamp: serverTimestamp()
+                };
+
+                const readingsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/card_readings`);
+                await addDoc(readingsCollectionRef, readingData);
+                console.log("Reading saved successfully!");
+            } catch (error) {
+                console.error("Error saving reading:", error);
+            }
+        }
+
+        function loadReadings() {
+            if (!userId) {
+                console.error("User not authenticated. Cannot load readings.");
+                return;
+            }
+
+            const readingsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/card_readings`);
+            const q = query(readingsCollectionRef);
+
+            onSnapshot(q, (querySnapshot) => {
+                const readings = [];
+                querySnapshot.forEach((doc) => {
+                    readings.push({ id: doc.id, ...doc.data() });
+                });
+                displayReadings(readings);
+            }, (error) => {
+                console.error("Error fetching readings:", error);
+            });
+        }
+
+        function displayReadings(readings) {
+            elements.readingsList.innerHTML = '';
+            if (readings.length === 0) {
+                elements.readingsList.innerHTML = '<p class="text-gray-400">Không có bản ghi nào.</p>';
+                return;
+            }
+            
+            // Sort readings by timestamp in descending order
+            readings.sort((a, b) => b.timestamp?.toMillis() - a.timestamp?.toMillis());
+
+            readings.forEach(reading => {
+                const readingItem = document.createElement('div');
+                readingItem.className = 'bg-gray-800 p-4 rounded-lg mb-4 main-frame';
+                const date = reading.timestamp ? reading.timestamp.toDate().toLocaleString('vi-VN') : 'Không rõ ngày';
+                
+                let cardDetails = '';
+                if (reading.cards && Array.isArray(reading.cards)) {
+                    cardDetails = reading.cards.map(c => c.name).join(', ');
+                }
+                
+                readingItem.innerHTML = `
+                    <p class="text-sm text-gray-500">${date}</p>
+                    <p class="font-semibold mt-1">Chế độ: ${getModeName(reading.mode)}</p>
+                    <p class="text-sm mt-1">Lá bài: ${cardDetails}</p>
+                    <p class="text-sm mt-2 font-italic text-gray-300">"${reading.summary}"</p>
+                `;
+                elements.readingsList.appendChild(readingItem);
+            });
+        }
+        
+        function getModeName(mode) {
+            switch(mode) {
+                case 'threeCard': return 'Trải bài 3 lá';
+                case 'love': return 'Tình yêu';
+                case 'work': return 'Công việc';
+                case 'health': return 'Sức khỏe';
+                case 'dailyCard': return 'Lá bài hôm nay';
+                default: return 'Không xác định';
+            }
+        }
+
+
+        // --- Game Logic ---
+        function shuffleDeck() {
+            const shuffledCards = [...cards].sort(() => 0.5 - Math.random());
+            return shuffledCards;
+        }
+
+        function setupDrawScreen() {
+            elements.cardContainer.innerHTML = '';
+            drawnCards = shuffleDeck().slice(0, 18);
+            drawnCards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.dataset.index = index;
+                cardElement.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front" style="background-image: url('${card.image}');"></div>
+                    </div>
+                `;
+                cardElement.addEventListener('click', () => handleCardClick(cardElement, card));
+                elements.cardContainer.appendChild(cardElement);
+            });
+        }
+
+        function handleCardClick(cardElement, cardData) {
+            if (cardElement.classList.contains('flipped')) return;
+
+            const cardsToDraw = gameMode === 'dailyCard' || gameMode === 'love' || gameMode === 'work' || gameMode === 'health' ? 1 : 3;
+
+            if (state.selectedCardCount < cardsToDraw) {
+                state.selectedCardCount++;
+                cardElement.classList.add('flipped');
+                
+                const note = new Tone.PitchShift({
+                    pitch: Math.floor(Math.random() * 12) - 6,
+                    windowSize: 0.1,
+                }).toDestination();
+                
+                drawSound.triggerAttackRelease(["C4", "E4", "G4"], "8n");
+
+                setTimeout(() => {
+                    drawnCards[cardElement.dataset.index] = { ...cardData, isFlipped: true, element: cardElement };
+                    
+                    if (state.selectedCardCount === cardsToDraw) {
+                        setTimeout(() => showInterpretation(), 1000);
+                    }
+                }, 600);
+            }
+        }
+
+        function showInterpretation() {
+            showScreen('interpretationScreen');
+            elements.cardInterpretations.innerHTML = '';
+            
+            const selectedCards = drawnCards.filter(c => c.isFlipped);
+            let interpretations = [];
+            
+            if (gameMode === 'threeCard') {
+                elements.interpretationTitle.textContent = "Kết quả trải bài 3 lá";
+                interpretations = [
+                    { title: "Quá khứ", card: selectedCards[0] },
+                    { title: "Hiện tại", card: selectedCards[1] },
+                    { title: "Tương lai", card: selectedCards[2] }
+                ];
+                elements.viewSummaryButton.style.display = 'block';
+            } else if (gameMode === 'dailyCard') {
+                elements.interpretationTitle.textContent = "Lá bài hôm nay của bạn";
+                interpretations = [{ title: "Thông điệp", card: selectedCards[0] }];
+                elements.viewSummaryButton.style.display = 'block';
+            } else {
+                elements.interpretationTitle.textContent = `Lời khuyên về ${getModeName(gameMode)}`;
+                interpretations = [{ title: "Lá bài chủ đạo", card: selectedCards[0] }];
+                elements.viewSummaryButton.style.display = 'block';
+            }
+
+            interpretations.forEach(item => {
+                const interpretationDiv = document.createElement('div');
+                interpretationDiv.className = 'card-meaning flex flex-col items-center';
+                interpretationDiv.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-2">${item.title}</h3>
+                    <div class="flex items-center space-x-2">
+                        <img src="${item.card.image}" alt="${item.card.name}" class="w-14 h-auto rounded-lg">
+                        <p class="font-bold text-lg">${item.card.name}</p>
+                    </div>
+                    <pre class="text-gray-300 mt-2 text-center text-sm whitespace-pre-wrap font-sans">${item.card.meaning}</pre>
+                `;
+                elements.cardInterpretations.appendChild(interpretationDiv);
+            });
+        }
+        
+        async function showSummary() {
+            showScreen('summaryScreen');
+            elements.summaryMessage.textContent = 'Đang nhận thông điệp từ vũ trụ...';
+            elements.summaryCardIcons.innerHTML = '';
+
+            const selectedCards = drawnCards.filter(c => c.isFlipped);
+            let cardNames = selectedCards.map(c => c.name);
+            let cardMeanings = selectedCards.map(c => c.meaning);
+            
+            let promptText = `Bạn là một người hướng dẫn tâm linh tài ba, có kinh nghiệm diễn giải bài tarot và mang năng lượng tích cực, hài hước. Giọng văn của bạn phải vừa huyền bí nhưng không kém phần dí dỏm, thực tế, đôi lúc 'khịa' nhẹ người dùng để họ giải tỏa căng thẳng. Lời khuyên của bạn phải có các câu văn ngắn, mỗi câu một dòng riêng biệt, để tăng sự gãy gọn và impact.`;
+
+            if (gameMode === 'threeCard') {
+                promptText += `\n\nĐây là kết quả trải bài 3 lá theo chủ đề "Quá khứ - Hiện tại - Tương lai".`;
+                promptText += `\n- Lá Quá khứ: "${cardNames[0]}" có ý nghĩa: "${cardMeanings[0]}"`;
+                promptText += `\n- Lá Hiện tại: "${cardNames[1]}" có ý nghĩa: "${cardMeanings[1]}"`;
+                promptText += `\n- Lá Tương lai: "${cardNames[2]}" có ý nghĩa: "${cardMeanings[2]}"`;
+                promptText += `\n\nTổng hợp ý nghĩa của cả ba lá bài này để tạo ra một lời khuyên trọn vẹn.`;
+            } else {
+                const modeName = getModeName(gameMode);
+                promptText += `\n\nĐây là kết quả trải bài một lá cho chủ đề "${modeName}".`;
+                promptText += `\n- Lá bài: "${cardNames[0]}" có ý nghĩa: "${cardMeanings[0]}"`;
+                promptText += `\n\nPhân tích lá bài này để đưa ra một lời khuyên chi tiết cho người dùng.`;
+            }
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: {
+                    parts: [{ text: "Bạn là một người hướng dẫn tâm linh, diễn giải ý nghĩa của các lá bài. Hãy trả lời bằng tiếng Việt, với giọng văn trang trọng nhưng gần gũi." }]
+                },
+            };
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const summaryText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (summaryText) {
+                    elements.summaryMessage.textContent = summaryText;
+                } else {
+                    elements.summaryMessage.textContent = "Không thể tạo lời khuyên. Vui lòng thử lại.";
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                elements.summaryMessage.textContent = "Đã xảy ra lỗi khi kết nối. Vui lòng thử lại.";
+            }
+
+            selectedCards.forEach(card => {
+                const img = document.createElement('img');
+                img.src = card.image;
+                img.alt = card.name;
+                img.className = 'w-10 h-auto rounded';
+                elements.summaryCardIcons.appendChild(img);
+            });
+            
+            const reading = {
+                mode: gameMode,
+                cards: selectedCards.map(c => ({ name: c.name, image: c.image, meaning: c.meaning })),
+                summary: elements.summaryMessage.textContent
+            };
+            saveReading(reading.mode, reading.cards, reading.summary);
+        }
+
+        function resetGame() {
+            state.selectedCardCount = 0;
+            drawnCards = [];
+            gameMode = '';
+            showScreen('welcomeScreen');
+        }
+        
+        // --- Event Listeners ---
+        elements.startButton.addEventListener('click', () => {
+            showScreen('modeScreen');
+        });
+
+        elements.threeCardMode.addEventListener('click', () => {
+            gameMode = 'threeCard';
+            elements.drawInstructions.textContent = "Hãy chọn 3 lá bài";
+            setupDrawScreen();
+            showScreen('drawScreen');
+        });
+
+        elements.dailyCardMode.addEventListener('click', () => {
+            gameMode = 'dailyCard';
+            elements.drawInstructions.textContent = "Hãy chọn 1 lá bài hôm nay";
+            state.selectedCardCount = 0;
+            setupDrawScreen();
+            showScreen('drawScreen');
+        });
+
+        elements.loveMode.addEventListener('click', () => {
+            gameMode = 'love';
+            elements.drawInstructions.textContent = "Chọn một lá bài để nhận thông điệp về tình yêu";
+            state.selectedCardCount = 0;
+            setupDrawScreen();
+            showScreen('drawScreen');
+        });
+
+        elements.workMode.addEventListener('click', () => {
+            gameMode = 'work';
+            elements.drawInstructions.textContent = "Chọn một lá bài để nhận thông điệp về công việc";
+            state.selectedCardCount = 0;
+            setupDrawScreen();
+            showScreen('drawScreen');
+        });
+
+        elements.healthMode.addEventListener('click', () => {
+            gameMode = 'health';
+            elements.drawInstructions.textContent = "Chọn một lá bài để nhận thông điệp về sức khỏe";
+            state.selectedCardCount = 0;
+            setupDrawScreen();
+            showScreen('drawScreen');
+        });
+
+        elements.viewSummaryButton.addEventListener('click', showSummary);
+        elements.restartFromDrawButton.addEventListener('click', resetGame);
+        elements.restartFromInterpretationButton.addEventListener('click', resetGame);
+        elements.restartButton.addEventListener('click', resetGame);
+        elements.shareButton.addEventListener('click', async () => {
+            const summaryText = elements.summaryMessage.textContent;
+            try {
+                const el = document.createElement('textarea');
+                el.value = `Mystic Cards: ${summaryText}`;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                
+                showMessageBox("Đã sao chép thông điệp!");
+            } catch (err) {
+                console.error("Could not copy text: ", err);
+                showMessageBox("Không thể sao chép thông điệp.");
+            }
+        });
+
+        elements.viewReadingsButton.addEventListener('click', () => {
+            elements.readingsModal.style.display = 'flex';
+            loadReadings();
+        });
+
+        elements.closeModalButton.addEventListener('click', () => {
+            elements.readingsModal.style.display = 'none';
+        });
+
+        // Initialize on window load
+        window.onload = function() {
+            setTimeout(() => {
+                initializeFirebase().then(() => {
+                    elements.loadingScreen.style.display = 'none';
+                    showScreen('welcomeScreen');
+                });
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
